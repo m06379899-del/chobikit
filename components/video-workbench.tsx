@@ -46,6 +46,8 @@ export default function VideoWorkbench() {
   const t = useTranslations("video");
   const inputRef = useRef<HTMLInputElement>(null);
   const ffmpegRef = useRef<FFmpeg | null>(null);
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [meta, setMeta] = useState<VideoMeta | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -54,6 +56,8 @@ export default function VideoWorkbench() {
   );
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
+  const [engineLoadedMB, setEngineLoadedMB] = useState(0);
+  const [engineStarting, setEngineStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; name: string; size: number } | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -110,20 +114,108 @@ export default function VideoWorkbench() {
     [t],
   );
 
+  // Fetch a file as a blob URL with real download progress.
+  // @ffmpeg/ffmpeg's worker cannot load relative core/wasm URLs reliably
+  // (load() hangs silently), so blob URLs are required — same approach as
+  // @ffmpeg/util's toBlobURL, plus progress + abort support.
+  async function fetchBlobURL(
+    url: string,
+    mimeType: string,
+    signal: AbortSignal,
+    onBytes: (loaded: number, total: number) => void,
+  ): Promise<string> {
+    const response = await fetch(url, { signal });
+    if (!response.ok || !response.body) {
+      throw new Error(`engine download failed: ${response.status} ${url}`);
+    }
+    const total = Number(response.headers.get("content-length")) || 0;
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let loaded = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        onBytes(loaded, total);
+      }
+    }
+    const blob = new Blob(chunks as BlobPart[], { type: mimeType });
+    return URL.createObjectURL(blob);
+  }
+
   async function ensureEngine(): Promise<FFmpeg> {
     if (ffmpegRef.current) return ffmpegRef.current;
     setPhase("loading-engine");
-    const { FFmpeg } = await import("@ffmpeg/ffmpeg");
-    const ffmpeg = new FFmpeg();
-    ffmpeg.on("progress", ({ progress: p }) => {
-      setProgress(Math.min(1, Math.max(0, p)));
-    });
-    await ffmpeg.load({
-      coreURL: "/ffmpeg/ffmpeg-core.js",
-      wasmURL: "/ffmpeg/ffmpeg-core.wasm",
-    });
-    ffmpegRef.current = ffmpeg;
-    return ffmpeg;
+    setProgress(0);
+    setEngineLoadedMB(0);
+    setEngineStarting(false);
+    const abort = new AbortController();
+    loadAbortRef.current = abort;
+    const origin = window.location.origin;
+    let ffmpeg: FFmpeg | null = null;
+    try {
+      const { FFmpeg } = await import("@ffmpeg/ffmpeg");
+      // Imported for parity with the documented setup; blob URLs are built
+      // by fetchBlobURL above so we can show progress and support cancel.
+      await import("@ffmpeg/util");
+      ffmpeg = new FFmpeg();
+      ffmpeg.on("progress", ({ progress: p }) => {
+        setProgress(Math.min(1, Math.max(0, p)));
+      });
+      ffmpeg.on("log", ({ message }) => {
+        console.debug("[chobikit-video]", message);
+      });
+      const coreURL = await fetchBlobURL(
+        `${origin}/ffmpeg/ffmpeg-core.js`,
+        "text/javascript",
+        abort.signal,
+        () => undefined,
+      );
+      const wasmURL = await fetchBlobURL(
+        `${origin}/ffmpeg/ffmpeg-core.wasm`,
+        "application/wasm",
+        abort.signal,
+        (loaded, total) => {
+          setEngineLoadedMB(loaded / 1024 / 1024);
+          const denom = total || VIDEO_LIMITS.engineSizeMB * 1024 * 1024;
+          setProgress(Math.min(1, loaded / denom));
+        },
+      );
+      setEngineStarting(true);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          ffmpeg.load({
+            // Static (unbundled) worker: webpack's bundled worker cannot
+            // dynamic-import the core, which made load() hang forever.
+            classWorkerURL: `${origin}/ffmpeg/worker.js`,
+            coreURL,
+            wasmURL,
+          }),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error("engine load timeout (60s)")),
+              60_000,
+            );
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      console.info("[chobikit-video] engine loaded");
+      ffmpegRef.current = ffmpeg;
+      return ffmpeg;
+    } catch (err) {
+      console.error("[chobikit-video] engine load failed", err);
+      ffmpeg?.terminate();
+      ffmpegRef.current = null; // allow retry
+      throw err;
+    } finally {
+      loadAbortRef.current = null;
+      setEngineStarting(false);
+    }
   }
 
   async function convert() {
@@ -131,8 +223,11 @@ export default function VideoWorkbench() {
     setError(null);
     setResult(null);
     setProgress(0);
+    cancelledRef.current = false;
+    let engineReady = ffmpegRef.current !== null;
     try {
       const ffmpeg = await ensureEngine();
+      engineReady = true;
       setPhase("converting");
       const { fetchFile } = await import("@ffmpeg/util");
       const ext = inputExtension(file.name) || "mp4";
@@ -155,15 +250,20 @@ export default function VideoWorkbench() {
       setPhase("done");
       fireConfetti();
     } catch (err) {
-      if (phase !== "idle") {
-        setPhase("error");
-        setError(t("errorGeneric"));
+      if (cancelledRef.current) {
+        setPhase("idle");
+        setProgress(0);
+        return;
       }
-      console.error(err);
+      setPhase("error");
+      setError(engineReady ? t("errorGeneric") : t("errorEngineLoad"));
+      console.error("[chobikit-video] convert failed", err);
     }
   }
 
   function cancel() {
+    cancelledRef.current = true;
+    loadAbortRef.current?.abort();
     // Terminating kills the worker; next convert reloads the engine.
     ffmpegRef.current?.terminate();
     ffmpegRef.current = null;
@@ -393,16 +493,20 @@ export default function VideoWorkbench() {
             <div className="pt-4" aria-live="polite">
               <p className="pb-2 text-sm font-bold text-text">
                 {phase === "loading-engine"
-                  ? t("loadingEngine", { size: VIDEO_LIMITS.engineSizeMB })
+                  ? engineStarting
+                    ? t("startingEngine")
+                    : t("loadingEngineProgress", {
+                        percent: Math.round(progress * 100),
+                        loaded: engineLoadedMB.toFixed(1),
+                        size: VIDEO_LIMITS.engineSizeMB,
+                      })
                   : `${t("converting")} ${Math.round(progress * 100)}%`}
               </p>
               <div className="h-3 overflow-hidden rounded-full bg-surface-2">
                 <div
                   className="h-full rounded-full bg-[var(--ck-accent-video)] transition-all"
                   style={{
-                    width: `${
-                      phase === "loading-engine" ? 8 : Math.round(progress * 100)
-                    }%`,
+                    width: `${Math.max(2, Math.round(progress * 100))}%`,
                   }}
                 />
               </div>
