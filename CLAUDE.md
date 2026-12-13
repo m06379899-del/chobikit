@@ -13,7 +13,9 @@ Audience: Bangladesh + India, mid-range Android phones. UI in **Bengali (bn) + E
 3. **Mobile-first (360px)**, touch targets ≥ 44px, WCAG AA contrast, `prefers-reduced-motion`.
 4. TypeScript everywhere. Work **one milestone at a time**, stop and report after each.
 5. Commit after every working step. Run build + lint + type-check before reporting.
-6. No features outside the current milestone scope. No video libs yet.
+6. No features outside the current milestone scope. Video libs: owner ordered video conversion
+   2026-12-13 (Milestone 8) — ffmpeg.wasm single-thread core only (no SharedArrayBuffer /
+   COOP-COEP requirement), core self-hosted in public/ffmpeg/, lazy-loaded on the video page only.
 
 ## Stack
 - Next.js 16 (App Router, **static export** `output: "export"`) + TypeScript + Tailwind CSS v4
@@ -24,11 +26,11 @@ Audience: Bangladesh + India, mid-range Android phones. UI in **Bengali (bn) + E
 
 ## Design tokens (app/globals.css, dark default + `.light` class on <html>)
 bg #0B1220 / surface #121B2E / border #24304D / primary #3B82F6 / text #E6EDF7 / muted #9FB0CC
-Accents: compress teal #2DD4BF, convert orange #FB923C, resize purple #C084FC (darker in light mode).
+Accents: compress teal #2DD4BF, convert orange #FB923C, resize purple #C084FC, video pink #F472B6 (darker in light mode).
 Theme: dark by default; toggle persists to localStorage `chobikit-theme`; pre-paint script prevents flash.
 
 ## Structure
-- `app/[locale]/` — home, compress, convert, resize, about, privacy, terms, contact
+- `app/[locale]/` — home, compress, convert, resize, video-convert, about, privacy, terms, contact
 - `components/` — header, footer, theme-toggle, language-switcher, privacy-badge,
   tool-page-shell, static-page-shell (StaticShell)
 - `lib/tools-registry.ts` — single source of truth for tools (id, route, icon, accent)

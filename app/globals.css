@@ -24,6 +24,7 @@
   --ck-accent-compress: #2dd4bf;
   --ck-accent-convert: #fb923c;
   --ck-accent-resize: #c084fc;
+  --ck-accent-video: #f472b6;
   --ck-success: #4ade80;
   --ck-warning: #fbbf24;
   --ck-error: #f87171;
@@ -43,6 +44,7 @@
   --ck-accent-compress: #0d9488;
   --ck-accent-convert: #ea580c;
   --ck-accent-resize: #9333ea;
+  --ck-accent-video: #db2777;
   --ck-success: #16a34a;
   --ck-warning: #d97706;
   --ck-error: #dc2626;
@@ -62,6 +64,7 @@
   --color-accent-compress: var(--ck-accent-compress);
   --color-accent-convert: var(--ck-accent-convert);
   --color-accent-resize: var(--ck-accent-resize);
+  --color-accent-video: var(--ck-accent-video);
   --color-success: var(--ck-success);
   --color-warning: var(--ck-warning);
   --color-error: var(--ck-error);

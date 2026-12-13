@@ -24,7 +24,7 @@ export default async function ToolPageShell({
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16">
       {/* Tool tabs */}
-      <nav aria-label={tHeader("menu")} className="flex gap-2 py-5">
+      <nav aria-label={tHeader("menu")} className="flex flex-wrap gap-2 py-5">
         {TOOLS.map((tab) => (
           <Link
             key={tab.id}

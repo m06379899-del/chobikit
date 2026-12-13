@@ -3,7 +3,7 @@
  * pages all read from here, so adding a tool later (e.g. video tools)
  * is one entry plus one route.
  */
-export type ToolId = "compress" | "convert" | "resize";
+export type ToolId = "compress" | "convert" | "resize" | "video";
 
 export interface ToolDef {
   id: ToolId;
@@ -18,6 +18,7 @@ export const TOOLS: ToolDef[] = [
   { id: "compress", route: "/compress", icon: "🗜️", accent: "compress" },
   { id: "convert", route: "/convert", icon: "🔄", accent: "convert" },
   { id: "resize", route: "/resize", icon: "📐", accent: "resize" },
+  { id: "video", route: "/video-convert", icon: "🎬", accent: "video" },
 ];
 
 export function getTool(id: ToolId): ToolDef {

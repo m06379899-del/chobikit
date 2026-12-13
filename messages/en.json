@@ -12,7 +12,8 @@
     "language": "Language",
     "menu": "Menu",
     "close": "Close",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "video": "Video"
   },
   "theme": {
     "toLight": "Switch to light mode",
@@ -39,6 +40,13 @@
       "tagline": "Change image dimensions",
       "description": "Resize by pixels or percentage, with ready presets for Facebook, Instagram, YouTube and more.",
       "pageDescription": "Resize images by pixels or percentage, with presets for Facebook, Instagram, YouTube and WhatsApp."
+    },
+    "video": {
+      "name": "Video Convert",
+      "icon": "🎬",
+      "tagline": "Change video format",
+      "description": "Convert MP4, WebM, MOV, MKV and more — or extract MP3 audio and make GIFs. Right in your browser.",
+      "pageDescription": "Convert videos between MP4, WebM and GIF, or extract MP3 audio — free, in your browser, nothing uploaded."
     }
   },
   "home": {
@@ -256,6 +264,57 @@
           "answer": "So you can tell apart multiple resized copies, e.g. photo-800x600.jpg."
         }
       ]
+    },
+    "video": {
+      "title": "How it works / FAQ",
+      "items": [
+        {
+          "question": "Are my videos uploaded anywhere?",
+          "answer": "No. Conversion runs entirely in your browser with ffmpeg.wasm, on your own device. Nothing is sent to any server."
+        },
+        {
+          "question": "Why does the first conversion take longer to start?",
+          "answer": "The video engine (about 32 MB) downloads once on first use, then your browser caches it. Later conversions start right away."
+        },
+        {
+          "question": "Which formats can I convert?",
+          "answer": "Input: MP4, WebM, MOV, MKV, AVI and GIF, up to 200 MB. Output: MP4, WebM, GIF, plus MP3 and WAV audio extraction."
+        },
+        {
+          "question": "Why is conversion slow on my phone?",
+          "answer": "Video conversion is heavy work and your phone does all of it. Lower the resolution to 720p or 480p, or choose Small file quality, to speed it up a lot."
+        }
+      ]
     }
+  },
+  "video": {
+    "dropTitle": "Drop a video here or tap to choose",
+    "dropActive": "Drop to add your video",
+    "dropHint": "MP4, WebM, MOV, MKV, AVI or GIF — up to {limit} MB",
+    "engineNotice": "First use downloads the video engine (~{size} MB) once. After that it is cached — and your video never leaves this device.",
+    "loadingEngine": "Loading video engine (~{size} MB, first time only)…",
+    "converting": "Converting…",
+    "keepTabOpen": "Keep this tab open. Big videos can take a few minutes on phones.",
+    "convertButton": "Convert video",
+    "cancel": "Cancel",
+    "format": "Output format",
+    "audioOnly": "audio only",
+    "quality": "Quality",
+    "qualityHigh": "High (bigger file)",
+    "qualityBalanced": "Balanced",
+    "qualitySmall": "Small file",
+    "resolution": "Resolution",
+    "resolutionOriginal": "Original",
+    "gifFps": "GIF frames per second",
+    "gifWidth": "GIF width",
+    "bigFileWarning": "This video is over {limit} MB — conversion may be slow or run out of memory on phones. A smaller resolution helps.",
+    "errorUnsupported": "\"{name}\" is not a supported video type",
+    "errorTooLarge": "\"{name}\" is too large — the limit is {limit} MB",
+    "errorGeneric": "Something went wrong while converting. Try a smaller resolution, or another format.",
+    "successLine": "🎉 Done! Your video is ready.",
+    "original": "Original",
+    "result": "New",
+    "saved": "{percent}% smaller",
+    "download": "Download"
   }
 }

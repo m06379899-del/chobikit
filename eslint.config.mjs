@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Self-hosted ffmpeg.wasm core (third-party, do not lint):
+    "public/ffmpeg/**",
   ]),
 ]);
 

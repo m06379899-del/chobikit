@@ -18,3 +18,8 @@ Owner document: chobikit-master-prompt.md (sections 12). One milestone at a time
 - [x] **Milestone 5 — Image Resizer** (done 2026-11-23): dimensions with aspect lock, percent mode, 7 data-driven presets (config/presets.ts) with contain/cover fit, output format + quality, size-suffixed result names. Also note: stale .next webpack cache can fail builds — rm -rf .next fixes.
 - [x] **Milestone 6 — Polish** (done 2026-11-23, SEO items deferred by owner): confetti + micro-animations (prefers-reduced-motion respected), success banner, FAQ sections on all tool pages (en/bn), accessibility pass (skip link, ARIA), CSP + security headers (public/_headers for Cloudflare Pages). Sitemap / hreflang / meta tags moved to Milestone 7 with the owner go-ahead.
 - [ ] **Milestone 7 (Phase 1b) — SEO landing pages** from config
+- [x] **Milestone 8 — Video Converter** (owner order 2026-12-13): /video-convert, ffmpeg.wasm
+  single-thread core self-hosted in public/ffmpeg/ (~32 MB, lazy-loaded on that page only, no
+  COOP/COEP needed). Input MP4/WebM/MOV/MKV/AVI/GIF ≤200 MB (warn >100 MB); output MP4/WebM/
+  GIF/MP3/WAV, quality presets, resolution cap, GIF fps/width, progress + cancel, preview +
+  size stats. FAQ en/bn.

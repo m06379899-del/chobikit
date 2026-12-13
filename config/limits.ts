@@ -8,3 +8,13 @@ export const IMAGE_LIMITS = {
   /** Maximum number of images in one batch. */
   maxBatchSize: 50,
 } as const;
+
+
+export const VIDEO_LIMITS = {
+  /** Hard cap per video, in MB (browser memory on mid-range phones). */
+  maxFileSizeMB: 200,
+  /** Above this size, warn that conversion may be slow. */
+  warnFileSizeMB: 100,
+  /** Approx. ffmpeg.wasm engine download on first use, in MB. */
+  engineSizeMB: 32,
+} as const;
